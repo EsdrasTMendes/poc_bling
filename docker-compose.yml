@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      image: poc_bling_app
+      container_name: bling-app
+      restart: unless-stopped
+      working_dir: /var/www
+      volumes:
+        - ./:/var/www
+      networks:
+        -bling-network
+
+    nginx:
+      image: nginx:alpine
+      container_name: bling-nginx
+      restart: unless-stopped
+      ports:
+        - "8000:80"
+      volumes:
+        - ./:/var/www
+        - ./docker/nginx/conf.d:/etc/nginx/conf.d
+      networks:
+        - bling-network
+      depends on:
+        - app
+
+    db:
+      image: mysql:8.0
+      container_name: bling-mysql
+      restart: unless-stopped
+      environment:
+        MYSQL_DATABASE: bling_poc
+        MYSQL_ROOT_PASSWORD: root
+        MYSQL_PASSWORD: root
+        MYSQL_USER: user
+      ports:
+        - "3306:3306"
+      volumes:
+        - ./.docker/mysql/dbdata:/var/lib/mysql
+      networks:
+        - bling-network
+
+      redis:
+        image: redis:alpine
+        container_name: bling-redis
+        restart: unless-stopped
+        ports:
+          - "6379:6379"
+        networks:
+          - bling-network
+
+        rabbitmq:
+          image: rabbitmq:3-management-alpine
+          container_name: bling-rabbitmq
+          restart: unless-stopped
+          environment:
+            RABBITMQ_DEFAULT_USER: guest
+            RABBITMQ_DEFAULT_PASS: guest
+          ports:
+            - "5672:5672"
+            - "15672:15672"
+
+          networks:
+            - bling-network:
+                driver: bridge
+
